@@ -105,9 +105,12 @@
 
     <h1>Katalog Gier Komputerowych</h1>
     <p>Projekt laboratoryjny: Pobieranie i dodawanie danych w Django API przy użyciu <code>fetch()</code>.</p>
+
     <div class="card-box">
         <h2>Dodaj nową grę</h2>
+        <!-- [Zadanie 1] Formularz HTML z polami odpowiadającymi modelowi Gra (bez pola ID), etykietami label i atrybutami name -->
         <form id="game-form">
+            <!-- [Zadanie 3] Ukryte pole z tokenem CSRF generowanym przez Django -->
             {% csrf_token %}
             <div class="form-grid">
                 <div class="form-group">
@@ -146,11 +149,14 @@
                 </div>
             </div>
 
+            <!-- [Zadanie 1] Przycisk wysyłający formularz -->
             <button type="submit" class="btn-add">Dodaj</button>
         </form>
 
+        <!-- [Zadanie 1 i 5] Kontener na komunikaty o powodzeniu lub błędzie operacji -->
         <p id="form-message" class="message-box hidden" role="status"></p>
     </div>
+
     <div class="controls">
         <label for="filter-select">Filtruj dostępność:</label>
         <select id="filter-select">
@@ -174,6 +180,7 @@
         const gameForm = document.getElementById('game-form');
         const formMessage = document.getElementById('form-message');
 
+        // [Zadanie 5] Funkcja pomocnicza do wyświetlania komunikatów statusu na stronie
         function showMessage(element, text, type = 'info') {
             element.textContent = text;
             element.className = `message-box ${type}`;
@@ -184,6 +191,8 @@
             element.textContent = '';
             element.className = 'message-box hidden';
         }
+
+        // [Zadanie 5] Tworzenie elementu DOM dla nowej gry przy użyciu .textContent (zabezpieczenie przed XSS zamiast .innerHTML)
         function createGameCard(game) {
             const card = document.createElement('div');
             card.className = 'game-card';
@@ -212,6 +221,7 @@
 
             return card;
         }
+
         async function fetchGames() {
             gamesContainer.innerHTML = '';
             showMessage(statusMsg, 'Trwa pobieranie danych z serwera...', 'info');
@@ -244,17 +254,22 @@
                 showMessage(statusMsg, `Wystąpił błąd podczas pobierania danych: ${error.message}`, 'error');
             }
         }
+
+        // [Zadanie 1 i 4] Przechwycenie zdarzenia submit formularza i zablokowanie przeładowania strony
         gameForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             showMessage(formMessage, 'Zapisywanie gry...', 'info');
 
+            // [Zadanie 4] Odczyt wartości z pól formularza do obiektu JS
             const formData = new FormData(gameForm);
             const data = Object.fromEntries(formData.entries());
             data.dostepna = gameForm.querySelector('#dostepna').checked;
 
+            // [Zadanie 3] Odczyt wartości tokenu CSRF z ukrytego pola formularza
             const csrfToken = gameForm.querySelector('[name=csrfmiddlewaretoken]').value;
 
             try {
+                // [Zadanie 3 i 4] Wysłanie danych metodą POST w formacie JSON wraz z nagłówkiem X-CSRFToken
                 const response = await fetch('/api/gry/dodaj/', {
                     method: 'POST',
                     headers: {
@@ -266,10 +281,12 @@
 
                 const result = await response.json();
 
+                // [Zadanie 5] Sprawdzenie response.ok (fetch nie odrzuca Promise dla kodów 400/500)
                 if (!response.ok || !result.ok) {
                     throw new Error(result.error || `Błąd serwera (${response.status})`);
                 }
 
+                // [Zadanie 5] Aktualizacja listy na stronie bez przeładowania, wyczyszczenie formularza i komunikat sukcesu
                 clearMessage(statusMsg);
                 gamesContainer.prepend(createGameCard(result.item));
 
@@ -277,6 +294,7 @@
                 showMessage(formMessage, `Dodano grę "${result.item.tytul}" do katalogu!`, 'success');
 
             } catch (error) {
+                // [Zadanie 5] Obsługa wyjątków i błędów zwróconych przez backend
                 showMessage(formMessage, `Błąd: ${error.message}`, 'error');
             }
         });

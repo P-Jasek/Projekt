@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog Gier - API Fetch</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 20px;
+            background-color: #f4f4f9;
+        }
+        h1, h2 { color: #333; }
+        .card-box, .controls {
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+        .form-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #444;
+        }
+        .form-group input, .form-group textarea {
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 15px;
+            font-family: inherit;
+        }
+        .checkbox-group {
+            flex-direction: row;
+            align-items: center;
+            gap: 8px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover { background-color: #0056b3; }
+        button.btn-add { background-color: #28a745; margin-top: 15px; }
+        button.btn-add:hover { background-color: #218838; }
+        select { padding: 10px; font-size: 16px; }
+        .message-box {
+            font-weight: bold;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .info { background-color: #e2e3e5; color: #383d41; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .hidden { display: none; }
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        .game-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #007bff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .game-card h3 { margin-top: 0; color: #222; }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: white;
+        }
+        .badge-success { background-color: #28a745; }
+        .badge-danger { background-color: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <h1>Katalog Gier Komputerowych</h1>
+    <p>Projekt laboratoryjny: Pobieranie i dodawanie danych w Django API przy użyciu <code>fetch()</code>.</p>
+
+    <div class="card-box">
+        <h2>Dodaj nową grę</h2>
+        <!-- [Zadanie 1] Formularz HTML z polami odpowiadającymi modelowi Gra (bez pola ID), etykietami label i atrybutami name -->
+        <form id="game-form">
+            <!-- [Zadanie 3] Ukryte pole z tokenem CSRF generowanym przez Django -->
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="tytul">Tytuł gry *:</label>
+                    <input type="text" id="tytul" name="tytul" maxlength="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="gatunek">Gatunek *:</label>
+                    <input type="text" id="gatunek" name="gatunek" maxlength="50" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="rok_wydania">Rok wydania *:</label>
+                    <input type="number" id="rok_wydania" name="rok_wydania" min="1970" max="2026" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="wydawca">Wydawca:</label>
+                    <input type="text" id="wydawca" name="wydawca" maxlength="100" placeholder="np. CD Projekt RED">
+                </div>
+
+                <div class="form-group">
+                    <label for="ocena">Ocena graczy (0.0 - 10.0):</label>
+                    <input type="number" id="ocena" name="ocena" step="0.1" min="0" max="10" placeholder="np. 8.5">
+                </div>
+
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="dostepna" name="dostepna" checked>
+                    <label for="dostepna">Dostępna w sklepie</label>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="opis">Opis gry *:</label>
+                    <textarea id="opis" name="opis" rows="3" required></textarea>
+                </div>
+            </div>
+
+            <!-- [Zadanie 1] Przycisk wysyłający formularz -->
+            <button type="submit" class="btn-add">Dodaj</button>
+        </form>
+
+        <!-- [Zadanie 1 i 5] Kontener na komunikaty o powodzeniu lub błędzie operacji -->
+        <p id="form-message" class="message-box hidden" role="status"></p>
+    </div>
+
+    <div class="controls">
+        <label for="filter-select">Filtruj dostępność:</label>
+        <select id="filter-select">
+            <option value="all">Wszystkie gry</option>
+            <option value="true">Tylko dostępne</option>
+            <option value="false">Tylko niedostępne</option>
+        </select>
+        <button id="btn-load">Wczytaj dane</button>
+    </div>
+
+    <div id="status-message" class="message-box hidden"></div>
+
+    <div id="games-container" class="games-grid"></div>
+
+    <script>
+        const btnLoad = document.getElementById('btn-load');
+        const filterSelect = document.getElementById('filter-select');
+        const statusMsg = document.getElementById('status-message');
+        const gamesContainer = document.getElementById('games-container');
+
+        const gameForm = document.getElementById('game-form');
+        const formMessage = document.getElementById('form-message');
+
+        // [Zadanie 5] Funkcja pomocnicza do wyświetlania komunikatów statusu na stronie
+        function showMessage(element, text, type = 'info') {
+            element.textContent = text;
+            element.className = `message-box ${type}`;
+            element.classList.remove('hidden');
+        }
+
+        function clearMessage(element) {
+            element.textContent = '';
+            element.className = 'message-box hidden';
+        }
+
+        // [Zadanie 5] Tworzenie elementu DOM dla nowej gry przy użyciu .textContent (zabezpieczenie przed XSS zamiast .innerHTML)
+        function createGameCard(game) {
+            const card = document.createElement('div');
+            card.className = 'game-card';
+
+            const title = document.createElement('h3');
+            title.textContent = game.tytul;
+
+            const genreAndPublisher = document.createElement('p');
+            genreAndPublisher.textContent = `Gatunek: ${game.gatunek} | Rok: ${game.rok_wydania} | Wydawca: ${game.wydawca}`;
+
+            const rating = document.createElement('p');
+            rating.textContent = game.ocena ? `Ocena: ${game.ocena} / 10` : 'Ocena: Brak oceny';
+
+            const desc = document.createElement('p');
+            desc.textContent = game.opis;
+
+            const statusBadge = document.createElement('span');
+            statusBadge.className = game.dostepna ? 'badge badge-success' : 'badge badge-danger';
+            statusBadge.textContent = game.dostepna ? 'Dostępna' : 'Niedostępna';
+
+            card.appendChild(title);
+            card.appendChild(genreAndPublisher);
+            card.appendChild(rating);
+            card.appendChild(desc);
+            card.appendChild(statusBadge);
+
+            return card;
+        }
+
+        async function fetchGames() {
+            gamesContainer.innerHTML = '';
+            showMessage(statusMsg, 'Trwa pobieranie danych z serwera...', 'info');
+
+            let url = '/api/gry/';
+            const selectedFilter = filterSelect.value;
+            if (selectedFilter !== 'all') {
+                url += `?dostepna=${selectedFilter}`;
+            }
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`Błąd serwera: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                clearMessage(statusMsg);
+
+                if (!data.items || data.items.length === 0) {
+                    showMessage(statusMsg, 'Brak gier spełniających wybrane kryteria.', 'info');
+                    return;
+                }
+
+                data.items.forEach(game => {
+                    gamesContainer.appendChild(createGameCard(game));
+                });
+
+            } catch (error) {
+                showMessage(statusMsg, `Wystąpił błąd podczas pobierania danych: ${error.message}`, 'error');
+            }
+        }
+
+        // [Zadanie 1 i 4] Przechwycenie zdarzenia submit formularza i zablokowanie przeładowania strony
+        gameForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            showMessage(formMessage, 'Zapisywanie gry...', 'info');
+
+            // [Zadanie 4] Odczyt wartości z pól formularza do obiektu JS
+            const formData = new FormData(gameForm);
+            const data = Object.fromEntries(formData.entries());
+            data.dostepna = gameForm.querySelector('#dostepna').checked;
+
+            // [Zadanie 3] Odczyt wartości tokenu CSRF z ukrytego pola formularza
+            const csrfToken = gameForm.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            try {
+                // [Zadanie 3 i 4] Wysłanie danych metodą POST w formacie JSON wraz z nagłówkiem X-CSRFToken
+                const response = await fetch('/api/gry/dodaj/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                // [Zadanie 5] Sprawdzenie response.ok (fetch nie odrzuca Promise dla kodów 400/500)
+                if (!response.ok || !result.ok) {
+                    throw new Error(result.error || `Błąd serwera (${response.status})`);
+                }
+
+                // [Zadanie 5] Aktualizacja listy na stronie bez przeładowania, wyczyszczenie formularza i komunikat sukcesu
+                clearMessage(statusMsg);
+                gamesContainer.prepend(createGameCard(result.item));
+
+                gameForm.reset();
+                showMessage(formMessage, `Dodano grę "${result.item.tytul}" do katalogu!`, 'success');
+
+            } catch (error) {
+                // [Zadanie 5] Obsługa wyjątków i błędów zwróconych przez backend
+                showMessage(formMessage, `Błąd: ${error.message}`, 'error');
+            }
+        });
+
+        btnLoad.addEventListener('click', fetchGames);
+    </script>
+</body>
+</html>
