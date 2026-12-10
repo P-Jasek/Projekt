@@ -11,6 +11,6 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "LAB6_Katalog_Gier.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "LAB7_Katalog_Gier.settings")
 
 application = get_wsgi_application()

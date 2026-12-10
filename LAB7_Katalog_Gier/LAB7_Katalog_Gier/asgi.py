@@ -11,6 +11,6 @@ import os
 
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "LAB6_Katalog_Gier.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "LAB7_Katalog_Gier.settings")
 
 application = get_asgi_application()

@@ -128,3 +128,8 @@ def api_gry_add(request):
         },
         status=201
     )
+def cors_test(request):
+    return JsonResponse({
+        "message": "Odpowiedz z Django",
+        "status": "ok"
+    })
